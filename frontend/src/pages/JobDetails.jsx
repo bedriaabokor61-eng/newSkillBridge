@@ -1,64 +1,99 @@
-import { useParams } from "react-router-dom";
-import useFetch from "../hook/useFetch";
-import { Link } from "react-router-dom";
+import { Link, useParams } from "react-router-dom"
 import { CiLocationOn } from "react-icons/ci";
 import { IoBriefcaseOutline } from "react-icons/io5";
+import { useState, useEffect } from "react"
+import axios from "axios";
+import toast from "react-hot-toast";
+import { useSelector } from "react-redux";
 
 
 
 const JobDetails = () => {
 
     const { id } = useParams();
+    //console.log(id);
+    const [loading, setLoading] = useState(false);
+    const [job, setJob] = useState(null);
+    const backendLink = useSelector((state)=>state.prod.link);
 
-    const { allData: job, loading, error } = useFetch(`http://localhost:4000/jobs/${id}`);
+
+    //fetch job details
+
+    useEffect(()=>{
+        const fetchJobDetails = async()=>{
+            try{
+                const response = await axios.get(`${backendLink}/api/v1/auth/job-details/${id}`, {
+                    withCredentials: true
+                });
+                console.log(response?.data.jobInfo);
+                setJob(response?.data.jobInfo);
+            }
+            catch(error){
+                toast.error(error.response?.data.message || "Cannothe fetch job details");
+            }
+        }
+        fetchJobDetails();
+    }, [backendLink])
+
 
     return (
         <div>
-            <div className="container my-3">
-                {error && <div className="text-danger fw-bold"> {error} </div>}
-                {loading && <div className="text-success fw-bold ">Loading Job Details . . . </div>}
-                <div className="row gap-3">
-                    <div className="col-md-7">
-                        <div className="card border-0 shadow-sm p-4">
-                            <h4>
-                                {job.jobTitle}
-                            </h4>
-                            <h6 className="text-primary">
-                                {job.companyName}
-                            </h6>
-                            <span className="border-bottom my-2" />
-                            <div className="d-flex justify-content-between">
-                                <span className="text-danger">
-                                    <h6>Location</h6>
-                                    <CiLocationOn /> {job.companyLocation}
-                                </span>
-                                <span className="text-danger">
-                                    <h6>Employement Type</h6>
-                                    <IoBriefcaseOutline />  {job.discretion}
+            <div className="container mt-3">
+                {loading && (
+                    <div className="d-flex align-items-center gap-2 text-success fw-semibold">
+                        <div className="spinner-border spinner-border-sm" role="status">
+                            <span className="visually-hidden">Loading...</span>
+                        </div>
+                        <span>Loading job details, please wait...</span>
+                    </div>
+                )}
 
-                                </span>
+                {job &&
+                    <div className="row gap-4">
+                        <div className="col-md-7">
+                            <div className="card border-0 shadow-sm p-3">
+                                <h4>
+                                    {job.jobTitle}
+                                </h4>
+                                <h6 className="text-primary">
+                                    {job.companyName}
+                                </h6>
+                                <span className="border-bottom my-2" />
+                                <div className="d-flex justify-content-between">
+                                    <span>
+                                        <h6>Location</h6>
+                                        <CiLocationOn /> {job.location}
+                                    </span>
+                                    <span>
+                                        <h6>Employment Type</h6>
+                                        <IoBriefcaseOutline /> {job.employmentType}
+                                    </span>
+                                </div>
+                                <h6 className="my-3"> Job Description</h6>
+                                <p>
+                                    {job.jobDescription}
+                                </p>
+                                <h6 className="my-3"> Job Requirements</h6>
+                                <p>
+                                    {job.jobRequirements}
+                                </p>
                             </div>
-                            {/* Description */}
-                            <h6 className="my-3">Job Description</h6>
-                            <p>
-                                {job.jobDescription}
-                            </p>
+                        </div>
+                        <div className="col-md-4">
+                            <div className="card border-0 shadow-sm p-3">
+                                <h5 className="p-2">
+                                    Interested in this job?
+                                </h5>
+                                <small className="p-2 text-muted">
+                                    Apply now and take next steps towards your career.
+                                </small>
+                                <Link className="btn btn-primary btn-sm">
+                                    Apply Now
+                                </Link>
+                            </div>
                         </div>
                     </div>
-                    <div className="col-md-4">
-                        <div className="card p-4 border-0 shadow-sm">
-                            <h4 className="p-2">
-                                Interested in this job?
-                            </h4>
-                            <small className="text-muted p-2 mb-2">
-                                Apply now and take next steps towards your career.
-                            </small>
-                            <Link className="btn btn-outline-primary btn-sm">
-                                Apply Now
-                            </Link>
-                        </div>
-                    </div>
-                </div>
+                }
             </div>
         </div>
     );
